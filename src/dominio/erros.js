@@ -21,3 +21,11 @@ export class QRInvalidoError extends Error {
     this.name = 'QRInvalidoError';
   }
 }
+
+// US-06: pergunta vazia ou demasiado longa (o servidor responde com HTTP 400)
+export class PerguntaInvalidaError extends Error {
+  constructor(mensagem) {
+    super(mensagem);
+    this.name = 'PerguntaInvalidaError';
+  }
+}

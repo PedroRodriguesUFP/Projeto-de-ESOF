@@ -22,13 +22,16 @@ jobs:
       - name: Checkout do repositório
         uses: actions/checkout@v4
 
-      - name: Auditoria de Segurança de Dependências (M5)
-        run: npm audit --audit-level=high || true
-
       - name: Configurar Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
+
+      - name: Instalar dependências exatas do package-lock.json
+        run: npm ci
+
+      - name: Auditoria de Segurança de Dependências (M5) — falha com vulnerabilidades altas ou críticas
+        run: npm audit --audit-level=high
 
       - name: Análise Estática, Arquitetura (ADR-0002) e Segredos (RNF05)
         run: npm run lint

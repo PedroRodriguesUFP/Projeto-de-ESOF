@@ -19,6 +19,11 @@ export class ObraRepositoryMemoria {
     return this.obras.filter((o) => this.salas.get(o.salaId)?.estaDisponivel());
   }
 
+  // US-06: o assistente pode falar de todas as obras do acervo, mesmo as de salas fechadas
+  async listarObras() {
+    return this.obras;
+  }
+
   async obterPorId(id) {
     return this.obras.find((o) => o.id === id) ?? null;
   }

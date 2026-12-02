@@ -19,7 +19,7 @@ Abrir `http://localhost:3000` no navegador. **Não abras `index.html` diretament
 - Roteiros de 30, 60 ou 90 min diretamente com `RoteiroService` existente.
 - Catálogo de 11 obras reais do acervo (Soares dos Reis, Aurélia de Souza, Henrique Pousão, Marques de Oliveira, Silva Porto), com imagem guardada localmente para funcionar no piso -1 sem rede. Exclui salas fechadas.
 - Caça ao tesouro com códigos fictícios `QR-001`, `QR-002`, `QR-003`, usando `CacaTesouroService` existente.
-- O assistente IA aparece identificado como não implementado.
+- Assistente IA (US-06): chat que responde só com base nas fichas do acervo. Sem `ANTHROPIC_API_KEY` no `.env` funciona em modo catálogo; com chave usa o Claude. Ver [`assistente-ia.md`](assistente-ia.md).
 
 ## Limitações importantes
 
@@ -38,4 +38,4 @@ npm test
 npm run test:ci
 ```
 
-A pasta `public/` contém código browser que o `scripts/static-analysis.js` atual ainda não analisa (o lint existente cobre src/tests/scripts). Acrescentar verificação de frontend noutra iteração.
+Desde o M6, o `scripts/static-analysis.js` também verifica `public/` e `server.js` (sintaxe, segredos e a regra do ADR-0003).

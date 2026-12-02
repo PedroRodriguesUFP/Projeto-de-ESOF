@@ -67,6 +67,57 @@ $('#resetHunt').addEventListener('click', async () => {
   $('#qrFeedback').innerHTML = '';
   await updateProgress();
 });
+// US-06: assistente — a pergunta vai ao servidor, que tem a chave da IA (nunca o browser)
+function mensagemChat(classe, html) {
+  const div = document.createElement('div');
+  div.className = `msg ${classe}`;
+  div.innerHTML = html;
+  $('#chatLog').append(div);
+  div.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  return div;
+}
+function chips(perguntas) {
+  return perguntas.map(p => `<button class="chip" data-pergunta="${escapeHTML(p)}">${escapeHTML(p)}</button>`).join('');
+}
+async function perguntarAssistente(texto) {
+  const pergunta = texto.trim();
+  if (!pergunta) return;
+  mensagemChat('eu', escapeHTML(pergunta));
+  const resposta = mensagemChat('bot', '<span class="muted">A pensar…</span>');
+  $('#chatEnviar').disabled = true;
+  try {
+    const res = await fetch('/api/v1/assistente', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pergunta, idAnonimo }),
+    });
+    const dados = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(dados.erro || `Erro ${res.status} no assistente.`);
+    const fontes = dados.obrasCitadas.length ? `<small class="fontes">Fontes no acervo: ${dados.obrasCitadas.map(o => escapeHTML(o.titulo)).join(', ')}</small>` : '';
+    const sugestoes = dados.sugestoes.length ? `<div class="chat-chips">${chips(dados.sugestoes)}</div>` : '';
+    const modo = dados.dentroDoDominio ? `<small class="modo">${dados.geradaPorIA ? 'Resposta gerada por IA a partir das fichas' : 'Resposta tirada do catálogo (sem IA)'}</small>` : '';
+    resposta.innerHTML = `<p>${escapeHTML(dados.texto).replace(/\n/g, '<br>')}</p>${sugestoes}${fontes}${modo}`;
+  } catch (err) {
+    const msg = err instanceof TypeError ? 'Sem ligação ao servidor: o assistente precisa de rede.' : err.message;
+    resposta.innerHTML = `<span class="erro">${escapeHTML(msg)}</span>`;
+  } finally {
+    $('#chatEnviar').disabled = false;
+  }
+}
+$('#chatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  perguntarAssistente($('#chatInput').value);
+  $('#chatInput').value = '';
+});
+$('#page-assistente').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (chip) perguntarAssistente(chip.dataset.pergunta);
+});
+fetch('/api/v1/assistente/estado').then(r => r.json()).then(e => {
+  $('#iaEstado').textContent = e.iaAtiva ? `IA ativa · ${e.modelo}` : 'Modo catálogo (sem IA)';
+  $('#iaEstado').classList.toggle('on', e.iaAtiva);
+}).catch(() => { $('#iaEstado').textContent = 'Servidor indisponível'; });
+
 try {
   const res = await fetch('/data/catalogo-exemplo.json');
   if (!res.ok) throw new Error('Catálogo indisponível');

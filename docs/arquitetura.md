@@ -130,8 +130,9 @@ A separação de camadas e as escolhas previstas são justificadas nos ADRs. A e
 | `CacaTesouroService` e `ProgressoCaca` | Implementados | Regras de pistas e prémio (US-04/US-05) |
 | `SincronizacaoService` | Implementado | Lógica de sincronização, testada em memória (apoio a US-02) |
 | `ObraRepositoryMemoria` / `ProgressoRepositoryMemoria` | Implementados | Dados locais voláteis |
-| `AssistenteService` / gateway IA | Planeados | Perguntas fundamentadas no acervo (US-06) |
-| `IndexedDB`, `Service Worker` e API REST | Planeados | Persistência offline e serviços remotos |
+| `AssistenteService` / `AnthropicGateway` / `RegistoPerguntasIA` | Implementados (M6) | Perguntas fundamentadas no acervo e registo das perguntas (US-06, ADR-0003) |
+| API REST `/api/v1/assistente` | Implementada (M6) | Primeiro endpoint REST, em `src/apresentacao/servidor.js` |
+| `IndexedDB` e `Service Worker` | Planeados | Persistência offline |
 
 ## 4. Diagramas de sequência — fluxos previstos
 
@@ -214,7 +215,7 @@ sequenceDiagram
     UI-->>V: Mostra resposta
 ```
 
-Não existe implementação nem teste do assistente IA no núcleo atual. O requisito exige respostas baseadas em documentos do acervo; não se assume que a simples chamada a um LLM garanta essa condição.
+**Atualização M6:** este fluxo está implementado (ver [ADR-0003](adr/0003-assistente-ia-fundamentado-no-acervo.md) e [guia do assistente](assistente-ia.md)). O `AssistenteService` envia ao modelo só as fichas do catálogo, pede a resposta em JSON, descarta obras inventadas e, sem chave ou se a IA falhar, responde a partir do catálogo. Cada pergunta fica registada em `logs/assistente-ia.log`. Uma chamada a um LLM não garante sozinha a fundamentação: por isso há instruções restritas, verificação da saída e o aviso na interface.
 
 ## 5. Estrutura existente e componentes futuros
 

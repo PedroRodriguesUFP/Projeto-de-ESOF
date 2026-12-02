@@ -27,7 +27,9 @@ const ficheiros = [
   ...listarFicheirosJS(join(RAIZ, 'src')),
   ...listarFicheirosJS(join(RAIZ, 'tests')),
   ...listarFicheirosJS(join(RAIZ, 'scripts')),
-];
+  ...listarFicheirosJS(join(RAIZ, 'public')),
+  join(RAIZ, 'server.js'),
+].filter((f) => existsSync(f));
 
 // 1. Verificar se existe ficheiro .env indevidamente na árvore (RNF05)
 if (existsSync(join(RAIZ, '.env'))) {
@@ -43,7 +45,7 @@ if (existsSync(join(RAIZ, '.env'))) {
 const PADROES_PROIBIDOS = [
   { regex: /\beval\s*\(/, msg: 'Uso proibido de eval() (risco de injeção de código)' },
   { regex: /\bdebugger\b/, msg: 'Instrução debugger esquecida no código' },
-  { regex: /(sk-[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z-_]{35}|ghp_[0-9a-zA-Z]{36})/, msg: 'Possível chave de API/token hardcoded (viola RNF05)' },
+  { regex: /(sk-[a-zA-Z0-9]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z-_]{35}|ghp_[0-9a-zA-Z]{36})/, msg: 'Possível chave de API/token hardcoded (viola RNF05)' },
 ];
 
 for (const ficheiro of ficheiros) {
@@ -71,6 +73,11 @@ for (const ficheiro of ficheiros) {
     if (/from\s+['"]\.\.\/(servico|dados|apresentacao)\//.test(conteudo)) {
       problemas.push(`[ADR-0002 Camadas] ${rel}: A camada de domínio não pode depender de serviço, dados ou apresentação.`);
     }
+  }
+
+  // ADR-0003: só a infraestrutura (ou o arranque) fala com o SDK da IA; o browser nunca vê a chave
+  if (/(src\/dominio|src\/servico|public)\//.test(rel) && conteudo.includes('@anthropic-ai/sdk')) {
+    problemas.push(`[ADR-0003 IA] ${rel}: O SDK da IA só pode ser usado em src/infra/ ou server.js (gateway injetado).`);
   }
 
   if (rel.startsWith('src/servico/')) {

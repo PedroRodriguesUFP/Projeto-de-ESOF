@@ -26,7 +26,7 @@ Abrir `http://localhost:3000` no navegador. **Não abras `index.html` diretament
 - Roteiros de 30, 60 ou 90 min diretamente com `RoteiroService` existente.
 - Catálogo de obras de exemplo filtrável (exclui salas fechadas).
 - Caça ao tesouro com códigos fictícios `QR-001`, `QR-002`, `QR-003`, usando `CacaTesouroService` existente.
-- O assistente IA aparece identificado como não implementado.
+- Assistente IA (US-06): chat que responde só com base nas fichas do acervo. Sem `ANTHROPIC_API_KEY` no `.env` funciona em modo catálogo; com chave usa o Claude. Ver [`docs/assistente-ia.md`](docs/assistente-ia.md).
 
 ## Limitações importantes
 

@@ -28,6 +28,16 @@ export function sanitizarContexto(contexto = {}) {
   return seguro;
 }
 
+/**
+ * US-06 / RNF03: tira emails e números longos (telefone, NIF, cartão) de texto livre,
+ * como as perguntas ao assistente, antes de as guardar no registo.
+ */
+export function limparDadosPessoais(texto) {
+  return String(texto ?? '')
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email removido]')
+    .replace(/\+?\d[\d\s-]{7,}\d/g, '[número removido]');
+}
+
 export class Logger {
   constructor({ componente = 'AppMNSR', nivelMinimo = NivelLog.INFO, sink = null } = {}) {
     this.componente = componente;
