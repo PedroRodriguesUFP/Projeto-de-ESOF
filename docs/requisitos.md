@@ -20,7 +20,7 @@ As user stories abaixo seguem a identificação e os critérios de aceitação d
 | --- | --- | --- | --- | --- |
 | **US-01** | Como visitante com tempo limitado, quero escolher a duração da visita (30, 60 ou 90 min), para que a app me recomende as obras a ver sem ultrapassar o meu tempo. | EPIC-01 — Roteiros Inteligentes | Alta | [#5](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/5) |
 | **US-02** | Como visitante nas galerias do piso -1 sem rede, quero aceder ao meu roteiro sem ligação, para que possa continuar a visita sem interrupções. | EPIC-01 — Roteiros Inteligentes | Alta | [#6](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/6) |
-| **US-03** | Como visitante, quero ver a ficha completa da escultura O Desterro, para que compreenda a obra enquanto a observo. | EPIC-01 — Roteiros Inteligentes | Alta | [#7](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/7) |
+| **US-03** | Como visitante, quero ver a ficha completa da escultura *O Desterrado*, para que compreenda a obra enquanto a observo. | EPIC-01 — Roteiros Inteligentes | Alta | [#7](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/7) |
 | **US-04** | Como criança em visita, quero ler o QR Code junto a uma escultura, para que desbloqueie a próxima pista da caça ao tesouro. | EPIC-02 — Gamificação & QR Codes | Alta | [#8](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/8) |
 | **US-05** | Como criança em visita, quero receber um prémio ao completar todas as pistas, para que me sinta motivada a terminar. | EPIC-02 — Gamificação & QR Codes | Média | [#9](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/9) |
 | **US-06** | Como visitante curioso, quero fazer perguntas em linguagem natural sobre uma obra, para que obtenha respostas fiáveis sem procurar na internet. | EPIC-03 — Assistente IA / RAG | Média | [#10](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/10) |
@@ -31,7 +31,7 @@ As user stories abaixo seguem a identificação e os critérios de aceitação d
 | --- | --- |
 | **US-01** | Ao selecionar 30 minutos, o roteiro apresenta 5 a 7 obras e duração total até 30 minutos. Obras indisponíveis para restauro não são recomendadas; a duração do percurso permanece dentro do tempo escolhido. |
 | **US-02** | Sem rede, um roteiro previamente gerado é carregado da cache local em menos de 1 segundo e surge o indicador «Modo Offline». Se não existir roteiro guardado, a app explica que é necessária uma ligação para gerar o primeiro. |
-| **US-03** | A ficha de O Desterro apresenta autor, ano, material, texto explicativo, áudio e fotografias. Se o áudio não estiver disponível offline, os restantes conteúdos continuam acessíveis e surge um aviso adequado. |
+| **US-03** | A ficha de *O Desterrado* apresenta autor, ano, material, texto explicativo, áudio e fotografias. Se o áudio não estiver disponível offline, os restantes conteúdos continuam acessíveis e surge um aviso adequado. |
 | **US-04** | Um QR Code válido da caça desbloqueia a pista seguinte e atualiza o progresso. Um QR Code não reconhecido mostra uma mensagem de erro e não altera o progresso. |
 | **US-05** | Após concluir todas as pistas, aparece uma recompensa virtual sem pedir dados pessoais. Quando faltam pistas, a recompensa permanece bloqueada e é indicado quantas faltam. |
 | **US-06** | As respostas do assistente sobre obras baseiam-se apenas nos documentos do acervo do MNSR. Perguntas fora do domínio do museu são recusadas educadamente, com sugestões de perguntas relacionadas. |
@@ -51,5 +51,7 @@ Mantêm-se os identificadores e objetivos definidos no M2, corrigindo apenas as 
 ## Nota sobre o alinhamento documental
 
 A numeração canónica das user stories é a das issues do GitHub (`US-01` a `US-06`). Os documentos de arquitetura e rastreabilidade foram alinhados com esta numeração. Os nomes dos ficheiros de código e os testes já existentes não foram modificados; os documentos indicam quando uma funcionalidade é apenas parcial ou planeada.
+
+A issue #7 escreve "O Desterro"; o título correto da obra de António Soares dos Reis (1872) é *O Desterrado*, usado em toda a documentação atual e na aplicação.
 
 A gestão de salas e a afluência agregada, que apareciam na versão antiga como `US06`, são funcionalidades futuras fora das seis user stories originais. Não devem ser confundidas com `US-06` (assistente IA).

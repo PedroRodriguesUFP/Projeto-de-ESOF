@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { criarServidor } from '../src/apresentacao/servidor.js';
 import { AssistenteService } from '../src/servico/AssistenteService.js';
+import { ProgressoServidorService } from '../src/servico/ProgressoServidorService.js';
+import { ProgressoRepositoryMemoria } from '../src/dados/ProgressoRepositoryMemoria.js';
 import { RegistoPerguntasFicheiro } from '../src/infra/RegistoPerguntasIA.js';
 import { Logger, NivelLog } from '../src/infra/Logger.js';
 import { criarObraRepo } from './helpers.js';
@@ -16,13 +18,16 @@ let servidor;
 let base;
 let pastaTemp;
 let registo;
+let progressoRepository;
 
 before(async () => {
   pastaTemp = await mkdtemp(join(tmpdir(), 'mnsr-'));
   registo = new RegistoPerguntasFicheiro(join(pastaTemp, 'assistente-ia.log'));
   const logger = new Logger({ nivelMinimo: NivelLog.SILENT });
   const assistente = new AssistenteService({ obraRepository: criarObraRepo(), registo, logger });
-  servidor = criarServidor({ raiz, assistente, logger, limitePorMinuto: 3 });
+  progressoRepository = new ProgressoRepositoryMemoria();
+  const progresso = new ProgressoServidorService({ progressoRepository, logger });
+  servidor = criarServidor({ raiz, assistente, progresso, logger, limitePorMinuto: 3 });
   await new Promise((ok) => servidor.listen(0, ok)); // porta livre escolhida pelo sistema
   base = `http://127.0.0.1:${servidor.address().port}`;
 });
@@ -71,6 +76,28 @@ test('API: limite de perguntas por minuto → 429', async () => {
   // os testes anteriores já fizeram 3 perguntas (limite = 3)
   const res = await perguntar({ pergunta: 'Quem fez Cecília?' });
   assert.equal(res.status, 429);
+});
+
+test('API: POST /api/v1/progresso guarda o progresso (204) e recusa dados inválidos (400)', async () => {
+  const enviar = (corpo) => fetch(`${base}/api/v1/progresso`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(corpo),
+  });
+  const ok = await enviar({ idAnonimo: 'f47ac10b-58cc-4372', pistas: ['QR-001'], totalPistas: 3 });
+  assert.equal(ok.status, 204);
+  assert.equal((await progressoRepository.obter('f47ac10b-58cc-4372')).pistasConcluidas, 1);
+
+  const mau = await enviar({ idAnonimo: 'x', pistas: [], totalPistas: 3 });
+  assert.equal(mau.status, 400);
+});
+
+test('PWA: o Service Worker é servido com permissão para controlar a app inteira', async () => {
+  const res = await fetch(`${base}/public/sw.js`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('service-worker-allowed'), '/');
+  const manifesto = await fetch(`${base}/public/manifest.webmanifest`);
+  assert.match(manifesto.headers.get('content-type'), /manifest\+json/);
 });
 
 test('Segurança: a interface é servida, mas .env, package.json e .git não', async () => {

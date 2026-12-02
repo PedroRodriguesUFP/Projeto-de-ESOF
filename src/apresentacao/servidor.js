@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
-import { PerguntaInvalidaError } from '../dominio/erros.js';
+import { PerguntaInvalidaError, DadosInvalidosError } from '../dominio/erros.js';
 import { loggerPadrao } from '../infra/Logger.js';
 
 const TIPOS = {
@@ -16,6 +16,7 @@ const TIPOS = {
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
 // segurança: só estas pastas são públicas (nunca .env, logs/, .git/, package.json...)
@@ -67,10 +68,11 @@ function criarLimitador(maximo) {
 }
 
 /**
- * @param {{ raiz: string, assistente, logger?, limitePorMinuto? }} opcoes
+ * @param {{ raiz: string, assistente, progresso?, logger?, limitePorMinuto? }} opcoes
  *   assistente: { estado(), perguntar({ pergunta, idAnonimo }) } (AssistenteService)
+ *   progresso: { receber(dados) } (ProgressoServidorService) — sincronização da caça ao tesouro
  */
-export function criarServidor({ raiz, assistente, logger = loggerPadrao, limitePorMinuto = 10 }) {
+export function criarServidor({ raiz, assistente, progresso = null, logger = loggerPadrao, limitePorMinuto = 10 }) {
   const raizComSep = raiz.endsWith(sep) ? raiz : raiz + sep;
   const podePerguntar = criarLimitador(limitePorMinuto);
 
@@ -85,6 +87,11 @@ export function criarServidor({ raiz, assistente, logger = loggerPadrao, limiteP
       const corpo = await lerCorpoJSON(req);
       const resposta = await assistente.perguntar({ pergunta: corpo.pergunta, idAnonimo: corpo.idAnonimo });
       return enviarJSON(res, 200, resposta.toJSON ? resposta.toJSON() : resposta);
+    }
+    if (pathname === '/api/v1/progresso' && req.method === 'POST' && progresso) {
+      await progresso.receber(await lerCorpoJSON(req));
+      res.writeHead(204, { 'cache-control': 'no-store' });
+      return res.end();
     }
     throw new ErroHttp(404, 'Recurso da API não encontrado.');
   }
@@ -101,11 +108,14 @@ export function criarServidor({ raiz, assistente, logger = loggerPadrao, limiteP
     if (!info?.isFile()) throw new ErroHttp(404, 'Não encontrado');
 
     const conteudo = await readFile(caminho);
-    res.writeHead(200, {
+    const cabecalhos = {
       'content-type': TIPOS[extname(caminho)] || 'application/octet-stream',
       'cache-control': 'no-store',
       'x-content-type-options': 'nosniff',
-    });
+    };
+    // US-02: o Service Worker está em /public/ mas tem de controlar a app toda (scope "/")
+    if (pedido === '/public/sw.js') cabecalhos['service-worker-allowed'] = '/';
+    res.writeHead(200, cabecalhos);
     res.end(req.method === 'HEAD' ? undefined : conteudo);
   }
 
@@ -120,7 +130,7 @@ export function criarServidor({ raiz, assistente, logger = loggerPadrao, limiteP
       let estado = 500;
       let mensagem = 'Erro interno do servidor.';
       if (erro instanceof ErroHttp) [estado, mensagem] = [erro.estado, erro.message];
-      else if (erro instanceof PerguntaInvalidaError) [estado, mensagem] = [400, erro.message];
+      else if (erro instanceof PerguntaInvalidaError || erro instanceof DadosInvalidosError) [estado, mensagem] = [400, erro.message];
       else if (erro instanceof URIError) [estado, mensagem] = [400, 'Endereço inválido.'];
       else logger.error('ERRO_SERVIDOR', { caminho: pathname, erro: erro.message });
 

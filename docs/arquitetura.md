@@ -1,6 +1,6 @@
-# Arquitetura e modelação UML — App MNSR Digital (M2)
+# Arquitetura e modelação UML — App MNSR Digital (M2, atualizada no M6)
 
-Documento atualizado para usar os identificadores das [issues originais](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues): **US-01** roteiro, **US-02** roteiro offline, **US-03** ficha da obra, **US-04** leitura QR, **US-05** recompensa e **US-06** assistente IA. A arquitetura PWA/REST/IndexedDB é **proposta**; o repositório contém sobretudo lógica de domínio, serviços e repositórios em memória. Ver [requisitos](requisitos.md), [rastreabilidade](rastreabilidade.md) e [decisões ADR](adr/).
+Documento atualizado para usar os identificadores das [issues originais](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues): **US-01** roteiro, **US-02** roteiro offline, **US-03** ficha da obra, **US-04** leitura QR, **US-05** recompensa e **US-06** assistente IA. Os modelos foram feitos no M2; no M6 a arquitetura ficou implementada como PWA com Service Worker, armazenamento no dispositivo (`localStorage` em vez de IndexedDB — ver nota no ADR-0001) e API REST `/api/v1`. Ver [requisitos](requisitos.md), [rastreabilidade](rastreabilidade.md) e [decisões ADR](adr/).
 
 ## 1. Modelo de casos de uso
 
@@ -11,10 +11,10 @@ flowchart LR
     V([Visitante])
     C([Criança / família])
     IA([Serviço de IA externo])
-    subgraph APP["Sistema MNSR Digital — funcionalidades previstas"]
+    subgraph APP["Sistema MNSR Digital — funcionalidades (todas implementadas no M6)"]
         UC1(("Gerar roteiro por tempo — US-01"))
         UC2(("Consultar roteiro offline — US-02"))
-        UC3(("Consultar ficha de O Desterro — US-03"))
+        UC3(("Consultar ficha de O Desterrado — US-03"))
         UC4(("Ler QR e desbloquear pista — US-04"))
         UC5(("Receber prémio — US-05"))
         UC6(("Perguntar sobre uma obra — US-06"))
@@ -32,7 +32,7 @@ O gestor/curador do museu é um stakeholder importante para conteúdos e disponi
 
 ## 2. Diagrama de classes — modelo de domínio (visão conceptual)
 
-Inclui entidades previstas no desenho; nem todas correspondem a classes já implementadas.
+Visão conceptual: `PistaQR`, `Premio` e `Visitante` existem como dados do catálogo e identificador anónimo, não como classes próprias.
 
 ```mermaid
 classDiagram
@@ -84,55 +84,63 @@ classDiagram
     RespostaAssistente "*" ..> "*" Obra : referencia
 ```
 
-A ficha completa de **US-03** depende de dados curados (autor, ano, material, texto, áudio e fotografias), alguns ainda não representados no modelo de exemplo. O assistente de **US-06** é ainda uma proposta.
+A ficha da **US-03** usa os campos de `Obra` (autor, ano, técnica/material, descrição, imagem) e a sala; o áudio é gerado pela síntese de voz do dispositivo. `RespostaAssistente` (**US-06**) está implementada em `src/dominio/RespostaAssistente.js`.
 
 ## 3. Arquitetura em camadas
 
 ```mermaid
 flowchart TB
-    subgraph PRE["Apresentação — PWA planeada"]
-        UI["Ecrãs: Roteiros, Ficha de Obra, QR, Recompensa, Assistente"]
-        SW["Service Worker — por implementar"]
+    subgraph PRE["Apresentação — public/ + src/apresentacao/"]
+        UI["Ecrãs: Roteiros, Obras + Ficha, Caça ao tesouro, Assistente"]
+        SW["Service Worker (sw.js) + manifesto PWA"]
+        HTTP["servidor.js — ficheiros + API REST /api/v1"]
     end
-    subgraph SER["Serviço / negócio"]
-        RS["RoteiroService — existente"]
-        CS["CacaTesouroService — existente"]
-        SS["SincronizacaoService — existente"]
-        AS["AssistenteService — previsto"]
+    subgraph SER["Serviço / negócio — src/servico/"]
+        RS["RoteiroService"]
+        CS["CacaTesouroService"]
+        SS["SincronizacaoService"]
+        AS["AssistenteService"]
+        PS["ProgressoServidorService"]
     end
-    subgraph DAD["Acesso a dados"]
-        MEM["Repositórios em memória — existentes"]
-        IDX["IndexedDB — previsto"]
-        REM["Cliente API REST — previsto"]
+    subgraph DAD["Acesso a dados — src/dados/"]
+        MEM["ObraRepositoryMemoria (catálogo)"]
+        LOC["RoteiroRepositoryLocal / ProgressoRepositoryLocal (localStorage)"]
+        PSM["ProgressoRepositoryMemoria (servidor)"]
     end
-    API["API REST / base de dados — previstas"]
-    LLM["Serviço IA — previsto"]
-    UI --> RS
-    UI --> CS
-    UI --> AS
+    subgraph INF["Infraestrutura — src/infra/"]
+        LOG["Logger"]
+        GW["AnthropicGateway"]
+        REG["RegistoPerguntasIA (logs/)"]
+    end
+    LLM["Claude (Anthropic) — opcional"]
+    UI --> RS & CS & SS
+    UI -->|"fetch /api/v1"| HTTP
+    HTTP --> AS & PS
     RS --> MEM
-    CS --> MEM
-    SS --> MEM
-    MEM -.-> IDX
-    MEM -.-> REM
-    REM -.-> API
-    AS -.-> LLM
-    SW -.-> IDX
+    CS --> MEM & LOC
+    SS --> LOC
+    PS --> PSM
+    AS --> MEM
+    AS -.->|injetado| GW & REG
+    GW --> LLM
+    SW -.->|cache| UI
 ```
 
-A separação de camadas e as escolhas previstas são justificadas nos ADRs. A execução atual permite `npm run demo`, sem interface gráfica. A presença de um esquema no diagrama **não comprova a implementação** dos seus componentes.
+A separação de camadas é justificada no ADR-0002; o funcionamento offline no ADR-0001; o assistente no ADR-0003. As dependências vão sempre de cima para baixo e os serviços recebem os repositórios e o gateway por injeção (verificado por `npm run lint`).
 
 ### Serviços e repositórios (estado resumido)
 
-| Componente | Estado em `master` | Papel |
+| Componente | Estado (v1.0.0-rc.1) | Papel |
 | --- | --- | --- |
-| `RoteiroService` | Implementado | Lógica de seleção por tempo e exclusão de obras indisponíveis (US-01) |
+| `RoteiroService` | Implementado | Seleção por tempo e exclusão de obras indisponíveis (US-01) |
 | `CacaTesouroService` e `ProgressoCaca` | Implementados | Regras de pistas e prémio (US-04/US-05) |
-| `SincronizacaoService` | Implementado | Lógica de sincronização, testada em memória (apoio a US-02) |
-| `ObraRepositoryMemoria` / `ProgressoRepositoryMemoria` | Implementados | Dados locais voláteis |
-| `AssistenteService` / `AnthropicGateway` / `RegistoPerguntasIA` | Implementados (M6) | Perguntas fundamentadas no acervo e registo das perguntas (US-06, ADR-0003) |
-| API REST `/api/v1/assistente` | Implementada (M6) | Primeiro endpoint REST, em `src/apresentacao/servidor.js` |
-| `IndexedDB` e `Service Worker` | Planeados | Persistência offline |
+| `SincronizacaoService` + `ProgressoServidorService` | Implementados | Envio do progresso pendente quando há rede; o servidor junta as pistas (US-02, ADR-0001) |
+| `ObraRepositoryMemoria` | Implementado | Catálogo e ficha da obra (`obterFicha`, US-03) |
+| `RoteiroRepositoryLocal` / `ProgressoRepositoryLocal` | Implementados | Último roteiro e progresso guardados no dispositivo (`localStorage`) (US-02, RNF01) |
+| Service Worker (`public/sw.js`) e manifesto | Implementados | App instalável que abre sem rede (US-02, ADR-0001) |
+| `AssistenteService` / `AnthropicGateway` / `RegistoPerguntasIA` | Implementados | Perguntas fundamentadas no acervo e registo das perguntas (US-06, ADR-0003) |
+| API REST `/api/v1/assistente`, `/api/v1/assistente/estado`, `/api/v1/progresso` | Implementada | `src/apresentacao/servidor.js` |
+| Base de dados no servidor | Fora do âmbito | O progresso recebido fica em memória no servidor (perde-se ao reiniciar) |
 
 ## 4. Diagramas de sequência — fluxos previstos
 
@@ -161,7 +169,7 @@ sequenceDiagram
     end
 ```
 
-O primeiro fluxo tem lógica no `RoteiroService`; a interface e a cache persistente pertencem ao desenvolvimento futuro.
+**Atualização M6:** implementado. O roteiro gerado é guardado pelo `RoteiroRepositoryLocal` e, ao abrir a app sem rede, o Service Worker serve a interface e o roteiro é lido do dispositivo, com o indicador «Modo Offline».
 
 ### 4.2 QR e recompensa (US-04 / US-05)
 
@@ -217,28 +225,24 @@ sequenceDiagram
 
 **Atualização M6:** este fluxo está implementado (ver [ADR-0003](adr/0003-assistente-ia-fundamentado-no-acervo.md) e [guia do assistente](assistente-ia.md)). O `AssistenteService` envia ao modelo só as fichas do catálogo, pede a resposta em JSON, descarta obras inventadas e, sem chave ou se a IA falhar, responde a partir do catálogo. Cada pergunta fica registada em `logs/assistente-ia.log`. Uma chamada a um LLM não garante sozinha a fundamentação: por isso há instruções restritas, verificação da saída e o aviso na interface.
 
-## 5. Estrutura existente e componentes futuros
+## 5. Estrutura do repositório (M6)
 
 ```text
 Projeto-de-ESOF/
 ├── README.md
-├── docs/
-│   ├── requisitos.md
-│   ├── rastreabilidade.md
-│   ├── arquitetura.md
-│   ├── m3-incremento.md
-│   ├── m4-ci-qualidade.md
-│   ├── AI_LOG.md
-│   └── adr/
+├── docs/            (requisitos, arquitetura, rastreabilidade, marcos M3–M6, assistente-ia, AI_LOG, adr/0001–0003)
 ├── data/catalogo-exemplo.json
+├── public/          (index.html, app.js, style.css, sw.js, manifest.webmanifest, img/)
 ├── src/
-│   ├── dominio/       (existente)
-│   ├── dados/         (repositórios em memória existentes)
-│   ├── servico/       (serviços existentes)
-│   └── infra/         (Logger existente)
-├── tests/              (testes de unidade e integração)
-├── scripts/            (análise estática)
-└── .github/workflows/  (CI)
+│   ├── dominio/       (Obra, Sala, Roteiro, ProgressoCaca, RespostaAssistente, erros)
+│   ├── dados/         (repositórios em memória e no dispositivo)
+│   ├── servico/       (roteiros, caça, sincronização, assistente, progresso no servidor)
+│   ├── infra/         (Logger, AnthropicGateway, RegistoPerguntasIA)
+│   └── apresentacao/  (servidor HTTP e API REST)
+├── tests/           (unitários, integração e sistema — 64 testes)
+├── scripts/         (análise estática, teste de carga, registo da IA, imagens)
+├── server.js        (arranque)
+└── .github/workflows/ (CI)
 ```
 
-**Por desenvolver:** interface PWA, IndexedDB, Service Worker, integração REST e assistente IA. **Por validar:** critérios de aceitação de ponta a ponta, conteúdo real do MNSR e requisitos de desempenho/privacidade da aplicação final.
+**Fora do âmbito / trabalho futuro:** leitura de QR pela câmara, base de dados no servidor, autenticação do gestor do museu para editar o catálogo. **Por validar em ambiente real:** carga contra o servidor publicado e respostas reais da IA.

@@ -4,7 +4,7 @@
 
 ![CI](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/actions/workflows/ci.yml/badge.svg)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)
-![Testes](https://img.shields.io/badge/testes-44%20automatizados-2C7A73)
+![Testes](https://img.shields.io/badge/testes-64%20automatizados-2C7A73)
 ![Vulnerabilidades](https://img.shields.io/badge/npm%20audit-0%20vulnerabilidades-2C7A73)
 ![Licença](https://img.shields.io/badge/licença-MIT-5B6B7A)
 
@@ -18,7 +18,7 @@
 
 - [O problema](#o-problema)
 - [Visão do produto](#visão-do-produto)
-- [Estado atual (semana 10 — M5)](#estado-atual-semana-10--m5)
+- [Estado atual (M6)](#estado-atual-m6--release-candidate-100-rc1)
 - [Funcionalidades (backlog)](#funcionalidades-backlog)
 - [Arquitetura](#arquitetura)
 - [Como instalar e validar](#como-instalar-e-validar)
@@ -47,13 +47,9 @@ flowchart LR
 
 Em vez de um folheto igual para todos, o MNSR Digital adapta a visita ao tempo e aos interesses de cada pessoa.
 
-## Estado atual (semana 10 — M5)
+## Estado atual (M6 — release candidate 1.0.0-rc.1)
 
-Já está feito e testado o "motor" da aplicação: a lógica que gera roteiros, controla a caça ao tesouro e guarda o progresso do visitante. Por cima desse motor existe uma **interface web de demonstração**, que se abre no navegador e permite experimentar os roteiros, o catálogo de obras e a caça ao tesouro.
-
-Já no caminho para o M6, foi acrescentado o **assistente de IA** (US-06): responde só com base nas fichas do acervo, funciona sem chave em "modo catálogo" e **regista cada pergunta** em `logs/assistente-ia.log` (ver [`docs/assistente-ia.md`](docs/assistente-ia.md)).
-
-Ainda **não** estão feitos: a aplicação instalável no telemóvel (PWA), o funcionamento real sem rede e a ligação a uma base de dados. Estes pontos fazem parte do plano, mas não os apresentamos como concluídos.
+As seis funcionalidades do backlog estão feitas e testadas. A aplicação abre no navegador (e pode ser instalada no telemóvel), **funciona sem rede** depois da primeira visita, mostra a **ficha completa** de cada obra com áudio, guarda o progresso da caça ao tesouro e tem um **assistente de IA** que só responde com base no acervo e **regista cada pergunta** em `logs/assistente-ia.log`.
 
 | Marco | O que entregámos | Semana |
 | --- | --- | --- |
@@ -62,19 +58,20 @@ Ainda **não** estão feitos: a aplicação instalável no telemóvel (PWA), o f
 | M2 | Diagramas UML, arquitetura e decisões justificadas | 4 |
 | M3 | Primeira versão funcional e 17 testes | 6 |
 | M4 | Verificação automática a cada alteração (CI) e registos de execução (20 testes) | 8 |
-| **M5** | **Revisão de qualidade, melhorias ao código, segurança e documentação (24 testes) ✅ atual** | **10** |
-| M6 | Versão final, testes finais e demonstração (em curso: assistente IA com registo de perguntas, 44 testes) | 12/13 |
+| M5 | Revisão de qualidade, melhorias ao código, segurança e documentação (24 testes) | 10 |
+| **M6** | **Release candidate: PWA offline, ficha da obra, assistente IA com registo, teste de carga (64 testes) ✅ atual** | **12/13** |
 
 Para confirmar o estado do projeto basta correr:
 
 ```bash
-npm run lint     # verifica regras e erros no código
-npm test         # corre os 44 testes automáticos
-npm run test:ci  # testes com relatório do código coberto
-npm run demo     # mostra um exemplo na consola
-npm start        # abre a interface web em http://localhost:3000
-npm run imagens  # descarrega as fotos das obras (uma vez, com internet)
+npm install        # instala a única dependência (SDK da Anthropic, para o assistente)
+npm run check      # análise estática + 64 testes automáticos
+npm run test:ci    # testes com relatório do código coberto
+npm run demo       # mostra um exemplo na consola
+npm run carga      # RNF02: 300 utilizadores em simultâneo
+npm start          # abre a aplicação em http://localhost:3000
 npm run ia:registo # mostra as últimas perguntas feitas ao assistente de IA
+npm run imagens    # descarrega as fotos das obras (só se faltarem; já estão no repositório)
 ```
 
 ## Funcionalidades (backlog)
@@ -83,10 +80,10 @@ Cada funcionalidade corresponde a uma *issue* no GitHub:
 
 | User story | Funcionalidade | Prioridade | Ponto de situação |
 | --- | --- | --- | --- |
-| [US-01](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/5) | Gerar um roteiro de 30, 60 ou 90 minutos | Alta | ✅ Funciona e já se pode experimentar na interface web |
-| [US-02](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/6) | Consultar o roteiro sem rede | Alta | 🟡 Em parte · ainda não guarda os dados no telemóvel |
-| [US-03](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/7) | Ver a ficha da obra *O Desterro* | Alta | 🟡 Em parte · o catálogo já mostra obras reais com imagem, falta a ficha completa |
-| [US-04](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/8) | Ler um QR e desbloquear uma pista | Alta | ✅ Funciona · por agora o código é escrito à mão, sem câmara |
+| [US-01](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/5) | Gerar um roteiro de 30, 60 ou 90 minutos | Alta | ✅ Funciona · 5 a 7 obras, sem salas fechadas, por piso |
+| [US-02](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/6) | Consultar o roteiro sem rede | Alta | ✅ Funciona · app instalável (PWA), último roteiro guardado no telemóvel, aviso «Modo Offline» |
+| [US-03](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/7) | Ver a ficha da obra *O Desterrado* | Alta | ✅ Funciona · foto, autor, ano, material, sala, texto e áudio (voz do dispositivo) |
+| [US-04](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/8) | Ler um QR e desbloquear uma pista | Alta | ✅ Funciona · progresso guardado e sincronizado; o código é escrito à mão (sem câmara) |
 | [US-05](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/9) | Receber um prémio ao terminar a caça | Média | ✅ Funciona · prémio fictício |
 | [US-06](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues/10) | Fazer perguntas ao assistente de IA | Média | ✅ Funciona · com chave usa IA (Claude); sem chave responde pelo catálogo; perguntas registadas |
 
@@ -98,33 +95,35 @@ A aplicação está organizada em três camadas, como num edifício: cada andar 
 
 ```mermaid
 flowchart TB
-    subgraph PRE["Apresentação — interface web de demonstração"]
-        UI["Ecrãs: Roteiros · Obras · Caça ao tesouro · Assistente"]
-        SW["Funcionamento sem rede — por fazer"]
+    subgraph PRE["Apresentação"]
+        UI["Ecrãs: Roteiros · Obras e fichas · Caça ao tesouro · Assistente"]
+        SW["Funcionamento sem rede (Service Worker)"]
+        HTTP["Servidor e API REST /api/v1"]
     end
-    subgraph SER["Lógica da aplicação — feita"]
+    subgraph SER["Lógica da aplicação"]
         RS["Roteiros"]
         CS["Caça ao tesouro"]
         SS["Sincronização do progresso"]
-        AS["Assistente — feito"]
+        AS["Assistente"]
     end
     subgraph DAD["Dados"]
-        MEM["Dados em memória — feitos"]
-        IDX["Armazenamento no telemóvel — previsto"]
-        REM["Ligação ao servidor — prevista"]
+        MEM["Catálogo de obras"]
+        LOC["Guardado no telemóvel (roteiro e progresso)"]
     end
-    API["Servidor e base de dados — previstos"]
-    LLM["Serviço de IA (Claude) — feito, opcional"]
+    LLM["Serviço de IA (Claude) — opcional"]
+    REG["Registo das perguntas (logs/)"]
 
-    UI --> RS & CS & AS
+    UI --> RS & CS & SS
+    UI --> HTTP
+    HTTP --> AS
     RS --> MEM
-    CS --> MEM
-    SS --> MEM
-    MEM -.-> IDX
-    MEM -.-> REM
-    REM -.-> API
+    CS --> MEM & LOC
+    SS --> LOC
+    SS -.->|quando há rede| HTTP
+    AS --> MEM
     AS -.-> LLM
-    SW -.-> IDX
+    AS --> REG
+    SW -.-> UI
 
     style PRE fill:#EEF4F2,stroke:#2C7A73
     style SER fill:#0F3D3E,stroke:#0F3D3E,color:#fff
@@ -165,11 +164,11 @@ Projeto-de-ESOF/
 │   ├── dados/        # Onde os dados ficam guardados (por agora, em memória)
 │   ├── infra/        # Logs, registo das perguntas à IA e ligação ao Claude
 │   └── apresentacao/ # Servidor HTTP e API REST (/api/v1/assistente)
-├── public/           # Interface web de demonstração
+├── public/           # Interface web, Service Worker (sw.js) e manifesto da app
 │   └── img/obras/    # Fotos das obras, guardadas para funcionar sem rede
 ├── data/             # Catálogo de obras reais do museu
 ├── tests/            # Testes automáticos
-├── scripts/          # Verificação automática do código
+├── scripts/          # Análise estática, teste de carga, registo da IA, imagens
 ├── docs/             # Requisitos, arquitetura, decisões, marcos e registo de IA
 ├── Fichas/           # Fichas das aulas
 ├── Questões/         # Respostas às questões das aulas
@@ -189,8 +188,8 @@ Projeto-de-ESOF/
 | [Assistente IA](docs/assistente-ia.md) | Como ativar a IA, ver o registo de perguntas e a API |
 | [M3 — Primeira versão](docs/m3-incremento.md) | O que ficou a funcionar na semana 6 (17 testes) |
 | [M4 — CI e qualidade](docs/m4-ci-qualidade.md) | Verificação automática, análise do código e registos |
-| [M5 — Qualidade e segurança](docs/m5-qualidade-seguranca.md) | Revisão do código, melhorias e segurança (este marco) |
-| [M6 — Versão final](docs/m6-release-apresentacao.md) | Plano da entrega final e da demonstração |
+| [M5 — Qualidade e segurança](docs/m5-qualidade-seguranca.md) | Revisão do código, melhorias e segurança |
+| [M6 — Versão final](docs/m6-release-apresentacao.md) | Release candidate, testes finais e guião da demonstração (este marco) |
 | [Interface web](docs/interface-web.md) | Como abrir a interface e quais as suas limitações |
 | [Registo de IA](docs/AI_LOG.md) | Onde e como usámos IA generativa (M0–M6) |
 | [Equipa](docs/EQUIPA.md) | Elementos e funções |

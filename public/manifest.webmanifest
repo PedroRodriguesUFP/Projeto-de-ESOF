@@ -1,0 +1,14 @@
+{
+  "name": "MNSR Digital — Museu Nacional Soares dos Reis",
+  "short_name": "MNSR Digital",
+  "description": "Roteiros por tempo, fichas das obras, caça ao tesouro e assistente sobre o acervo. Funciona sem rede.",
+  "lang": "pt-PT",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f6f1",
+  "theme_color": "#142e2a",
+  "icons": [
+    { "src": "/public/img/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,59 +1,89 @@
-# Marco 6 (M6) — Release Candidate, Testes Finais e Guião de Demonstração
+# Marco 6 (M6) — Release Candidate, testes finais e guião de demonstração
 
-Este documento formaliza a entrega final do projeto integrado de Engenharia de Software (Semanas 12/13), incluindo as notas da *Release Candidate*, o resumo da bateria de testes nos três níveis (unitários, integração e sistema) e o guião de demonstração e defesa técnica.
-
----
-
-## 1. Identificação da Release Candidate (CP6)
-
-* **Versão Semântica (SemVer):** `v1.0.0-rc.1`
-* **Estado do Pipeline CI/CD:** Passa sem erros (Testes Automatizados + Análise Estática + Auditoria de Segurança).
-* **Comando de Execução Rápida (Demo CLI):** `node src/demo.js` (ou `npm run demo`)
-* **Comando de Execução do Servidor Web:** `node server.js` (ou `npm start`)
-* **Comando de Execução de Testes:** `npm test`
-
-### Resumo das Funcionalidades Entregues (M0 a M6)
-1. **Gestão de Obras, Salas e Roteiros de Museu (`RoteiroService`):** Criação e consulta de roteiros personalizados por tempo e interesse do visitante.
-2. **Caça ao Tesouro Educativa (`CacaTesouroService`):** Validação de pistas, cálculo de pontuação e acompanhamento do estado de progresso do visitante (`ProgressoCaca`).
-3. **Arquitetura Offline-First e Sincronização (`SincronizacaoService`):** Suporte a operação sem rede no museu e posterior sincronização resiliente com o servidor REST (`server.js`).
-4. **Observabilidade, Qualidade e CI (`Logger.js`, `static-analysis.js`, `ci.yml`):** Registo estruturado de eventos, profiling de operações, verificação estática de código e integração contínua automatizada.
+Entrega final do projeto integrado (semanas 12/13): notas da *release candidate*, evidência de testes nos três níveis, cumprimento dos requisitos e guião da demonstração e da defesa.
 
 ---
 
-## 2. Estratégia e Evidência de Testes Finais (OA8)
+## 1. Identificação da release candidate (CP6)
 
-Para cumprir o Objetivo de Aprendizagem OA8, a suite de testes foi estruturada em três níveis distintos na pasta `tests/`:
+| Item | Valor |
+| --- | --- |
+| Versão (SemVer) | `1.0.0-rc.1` (`package.json`) — etiqueta Git sugerida: `v1.0.0-rc.1` |
+| Requisitos | Node.js ≥ 20; dependência única `@anthropic-ai/sdk` (só para o modo IA) |
+| Instalar | `npm install` (ou `npm ci` para versões exatas do `package-lock.json`) |
+| Verificar | `npm run check` (análise estática + 64 testes) · `npm run test:ci` (com cobertura) |
+| Executar | `npm start` → <http://localhost:3000> |
+| Outras ferramentas | `npm run demo` (consola) · `npm run carga` (RNF02) · `npm run ia:registo` (perguntas à IA) |
+| CI | `.github/workflows/ci.yml`: `npm ci`, `npm audit --audit-level=high`, lint, testes com cobertura e demo, em Node 20 e 22 |
 
-| Nível de Teste | Ficheiro(s) | Foco de Verificação |
-| :--- | :--- | :--- |
-| **Testes Unitários** | `tests/RoteiroService.test.js`<br>`tests/CacaTesouroService.test.js`<br>`tests/Logger.test.js` | Testam isoladamente a lógica de domínio, regras de negócio (pontuação, geração de roteiros, tratamento de erros em `erros.js`) e infraestrutura de logging/profiling. |
-| **Testes de Integração** | `tests/Sincronizacao.integracao.test.js` | Testam a interação combinada entre o `SincronizacaoService`, o repositório de progresso (`ProgressoRepositoryMemoria`) e o registo de logs durante a resolução de conflitos offline/online. |
-| **Testes de Sistema (E2E)** | `tests/Sistema.e2e.test.js` | Validam o sistema integrado de ponta a ponta: leitura do catálogo JSON (`data/catalogo-exemplo.json`), existência dos artefactos públicos (`public/index.html`), instanciação completa das camadas e execução integral do fluxo de demonstração (`src/demo.js`). |
+### O que esta versão entrega
+
+| User story / RNF | Funcionalidade | Onde ver |
+| --- | --- | --- |
+| US-01 | Roteiro de 30/60/90 min com 5–7 obras, sem salas fechadas, ordenado por piso | "Os meus roteiros" |
+| US-02 / RNF01 | App instalável (PWA) que abre sem rede; último roteiro guardado no dispositivo; indicador «Modo Offline» | Topo da página e "Os meus roteiros" |
+| US-03 | Ficha completa da obra (foto, autor, ano, material, sala, texto) com áudio por síntese de voz e aviso se não houver voz | "Obras do museu" → "Ver ficha completa" (ou clicar numa paragem do roteiro) |
+| US-04 / US-05 | Caça ao tesouro com códigos `QR-001`…`QR-003`, progresso guardado no dispositivo e sincronizado com o servidor, prémio no fim | "Caça ao tesouro" |
+| US-06 / RNF04 | Assistente que responde só com base nas fichas; recusa perguntas fora do museu com sugestões; regista cada pergunta | "Assistente IA" e `npm run ia:registo` |
+| RNF02 | 300 visitantes em simultâneo sem erros 5xx | `npm run carga` |
+| RNF03 | Só identificador anónimo; dados pessoais retirados dos logs e do registo da IA | `tests/Logger.test.js`, `tests/AssistenteService.test.js` |
+| RNF05 | Segredos só no `.env`; o servidor não expõe ficheiros fora de `public/`, `src/` e `data/` | `npm run lint`, teste "Segurança" |
+
+### Limitações conhecidas
+
+- Os códigos QR escrevem-se à mão (sem câmara). Salas, tempos de visita, pistas e prémio são ilustrativos.
+- O progresso recebido pelo servidor fica em memória (sem base de dados).
+- O modo IA precisa de chave da Anthropic e de rede; sem isso, o assistente usa o catálogo.
+- O Service Worker só funciona em `localhost` ou HTTPS.
 
 ---
 
-## 3. Guião de Apresentação e Demonstração (10–15 min) (M6, OA10, OA12)
+## 2. Testes finais (OA8)
 
-Este guião estrutura a demonstração prática e a defesa oral da equipa:
+64 testes automatizados (`node --test`), todos a passar em 2026-12-02:
 
-### Passo 1: Visão do Problema e Arquitetura (2 min)
-* Explicar o problema: visitantes de museus (especialmente escolas e famílias) sofrem com falta de conectividade Wi-Fi/dados móveis em salas interiores e desinteresse em visitas estáticas.
-* Mostrar as 2 decisões arquiteturais registadas em `docs/adr/`:
-  * **ADR-0001:** Abordagem PWA Offline-First para funcionar sem rede.
-  * **ADR-0002:** Arquitetura em Camadas (`dominio`, `servico`, `dados`, `infra`) exposta por API HTTP/REST.
+| Nível | Ficheiros | O que verificam |
+| --- | --- | --- |
+| **Unitários** | `RoteiroService`, `CacaTesouroService`, `Logger`, `Catalogo`, `FichaObra`, `AssistenteService`, `AnthropicGateway`, `ProgressoServidor`, `PWA` | Regras de negócio, erros de domínio, privacidade nos logs, ficha da obra, assistente (com gateway falso, sem custos), lista de ficheiros offline |
+| **Integração** | `Sincronizacao.integracao`, `Offline`, `Servidor.integracao` | Serviços + repositórios reais; armazenamento do dispositivo; servidor HTTP real com API, códigos de erro, limite por IP e proteção de ficheiros |
+| **Sistema** | `Sistema.e2e`, `Carga.sistema` | Fluxo completo da demo; 300 visitantes em simultâneo (RNF02) |
 
-### Passo 2: Demonstração ao Vivo da Aplicação (4 min)
-1. **Fluxo de Linha de Comandos:** Executar `node src/demo.js` para demonstrar os casos de uso de negócio a correrem com logs estruturados.
-2. **Fluxo Web / API REST:** Executar `node server.js`, abrir a interface em `public/index.html` no navegador e demonstrar:
-   * Seleção de um roteiro temático.
-   * Resolução de um desafio da Caça ao Tesouro.
-   * Simulação de modo offline e sincronização do progresso com o servidor.
+Resultado do teste de carga numa máquina de desenvolvimento (modo catálogo): 3 600 pedidos, pico de ≈ 270 pedidos em curso ao mesmo tempo, **0 erros 5xx**, p95 ≈ 200 ms.
 
-### Passo 3: Qualidade, Testes, CI e Uso Responsável de IA (3 min)
-* Executar `npm test` e `node scripts/static-analysis.js` ao vivo para mostrar os testes unitários, de integração e de sistema a passar.
-* Mostrar o histórico de commits, branches e o workflow `.github/workflows/ci.yml`.
-* Apresentar o ficheiro `docs/AI_LOG.md`, destacando como a equipa validou criticamente e testou qualquer saída gerada por IA.
+---
 
-### Passo 4: Preparação para Perguntas da Defesa Oral Individual (OA12)
-* **Como adicionar um novo requisito ou regra de pontuação?** Alterando apenas a classe `ProgressoCaca.js` ou `CacaTesouroService.js` na camada de domínio/serviço, sem ter de reescrever o repositório ou o frontend.
-* **Como trocar a persistência em memória por uma Base de Dados SQL?** Criando uma nova implementação na camada `src/dados/` (ex.: `ObraRepositorySQL.js`) que respeite a mesma interface de `ObraRepositoryMemoria.js`.
+## 3. Guião de demonstração (10–15 min)
+
+### Antes de começar
+1. `npm install` e `npm run check` (mostrar 64 testes a passar).
+2. Ter o `.env` com `ANTHROPIC_API_KEY` (para mostrar o modo IA) — **não abrir o `.env` no ecrã**.
+3. `npm start` e abrir <http://localhost:3000> no Chrome.
+
+### Passo 1 — Problema, requisitos e arquitetura (2 min)
+- Problema e stakeholders (`docs/requisitos.md`); as 6 user stories nas issues do GitHub.
+- ADR-0001 (offline-first), ADR-0002 (camadas + REST) e ADR-0003 (assistente fundamentado e registado).
+
+### Passo 2 — Demonstração ao vivo (5 min)
+1. **US-01:** escolher 30 min → "Gerar o meu roteiro" (5–7 obras, ≤ 30 min, por piso).
+2. **US-03:** clicar em *O Desterrado* → ficha completa → "Ouvir descrição".
+3. **US-02:** DevTools → Network → *Offline* (ou desligar o Wi-Fi) → recarregar: a app abre, aparece «Modo Offline» e o último roteiro (com o tempo de carregamento).
+4. **US-04/US-05 (ainda offline):** introduzir `QR-001`, `QR-002`, `QR-003` → prémio; a página indica "será enviado quando houver rede". Voltar a ligar a rede → "sincronizado".
+5. **US-06:** "Assistente IA" → "Quem esculpiu O Desterrado?" (resposta com fonte) → "Qual é a capital de França?" (recusa com sugestões).
+6. Terminal: `npm run ia:registo` → as perguntas acabadas de fazer, com visitante anónimo.
+
+### Passo 3 — Qualidade, CI, segurança e IA (3 min)
+- `npm run lint` e `npm run carga` ao vivo.
+- Separador *Actions* do GitHub (CI verde) e histórico de *pull requests*.
+- Segurança: `.env` fora do Git; `/ .env` devolve 404 (teste em `Servidor.integracao.test.js`); `npm audit` sem vulnerabilidades.
+- `docs/AI_LOG.md`: ferramentas, finalidade, validação humana e decisões.
+
+### Passo 4 — Perguntas prováveis na defesa individual (OA12)
+| Pergunta | Resposta curta |
+| --- | --- |
+| Como garantem que a IA não inventa? | Só recebe as fichas, resposta em JSON com IDs das obras, IDs inexistentes são descartados, aviso na interface e registo para verificação (ADR-0003). |
+| Porque o pedido à IA passa pelo servidor? | Para a chave nunca chegar ao browser (RNF05) e para registar as perguntas. |
+| O que acontece sem rede? | O Service Worker serve a app; roteiro e progresso vêm do `localStorage`; o progresso fica pendente e é enviado quando a rede volta. |
+| Porque `localStorage` e não IndexedDB? | Poucos dados, API simples e testável; trocar é só um novo repositório com a mesma interface (ADR-0001). |
+| Como testam a IA sem gastar dinheiro? | O gateway é injetado; os testes usam um gateway/cliente falso. |
+| Como mudar a regra do roteiro? | Só em `RoteiroService` (camada de serviço); a interface e os repositórios não mudam. |
+| Como trocar a memória por uma base de dados? | Novo repositório em `src/dados/` com os mesmos métodos (`obter`, `guardar`, …). |

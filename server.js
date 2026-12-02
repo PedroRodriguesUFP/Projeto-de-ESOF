@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ObraRepositoryMemoria } from './src/dados/ObraRepositoryMemoria.js';
+import { ProgressoRepositoryMemoria } from './src/dados/ProgressoRepositoryMemoria.js';
+import { ProgressoServidorService } from './src/servico/ProgressoServidorService.js';
 import { AssistenteService } from './src/servico/AssistenteService.js';
 import { AnthropicGateway, MODELO_PADRAO } from './src/infra/AnthropicGateway.js';
 import { RegistoPerguntasFicheiro } from './src/infra/RegistoPerguntasIA.js';
@@ -37,9 +39,12 @@ if (process.env.ANTHROPIC_API_KEY) {
 
 const registo = new RegistoPerguntasFicheiro(process.env.IA_REGISTO || join(raiz, 'logs', 'assistente-ia.log'));
 const assistente = new AssistenteService({ obraRepository, gateway, registo, logger });
+// progresso sincronizado pelos telemóveis (em memória: perde-se ao reiniciar o servidor)
+const progresso = new ProgressoServidorService({ progressoRepository: new ProgressoRepositoryMemoria(), logger });
 const port = Number(process.env.PORT || 3000);
+const limitePorMinuto = Number(process.env.IA_LIMITE_POR_MINUTO || 10);
 
-criarServidor({ raiz, assistente, logger }).listen(port, () => {
+criarServidor({ raiz, assistente, progresso, logger, limitePorMinuto }).listen(port, () => {
   console.log(`MNSR Digital: http://localhost:${port}`);
   console.log(gateway
     ? `Assistente: IA ativa (${gateway.modelo}). Perguntas registadas em ${registo.caminho}`

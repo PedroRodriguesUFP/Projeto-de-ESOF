@@ -1,7 +1,7 @@
 {
   "name": "mnsr-digital",
-  "version": "0.4.0",
-  "description": "App MNSR Digital - roteiros, caça ao tesouro e assistente IA fundamentado no acervo (M6)",
+  "version": "1.0.0-rc.1",
+  "description": "MNSR Digital - roteiros por tempo, fichas das obras, caça ao tesouro offline e assistente IA fundamentado no acervo",
   "type": "module",
   "private": true,
   "engines": {
@@ -15,7 +15,8 @@
     "demo": "node src/demo.js",
     "check": "npm run lint && npm test",
     "imagens": "node scripts/descarregar-imagens.js",
-    "ia:registo": "node scripts/ver-registo-ia.js"
+    "ia:registo": "node scripts/ver-registo-ia.js",
+    "carga": "node scripts/teste-carga.js"
   },
   "license": "MIT",
   "dependencies": {
