@@ -16,25 +16,45 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [20.x, 22.x]
+        # Node 20 deixou de ter suporte em abril de 2026; a cobertura mínima precisa de Node ≥ 22.8
+        node-version: [22.x, 24.x]
 
     steps:
       - name: Checkout do repositório
         uses: actions/checkout@v4
-
-      - name: Auditoria de Segurança de Dependências (M5)
-        run: npm audit --audit-level=high || true
+        with:
+          fetch-depth: 0 # histórico completo, para o Gitleaks procurar segredos em todos os commits
 
       - name: Configurar Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Análise Estática, Arquitetura (ADR-0002) e Segredos (RNF05)
+      - name: Instalar dependências exatas do package-lock.json
+        run: npm ci
+
+      - name: Auditoria de Segurança de Dependências (M5) — falha com vulnerabilidades altas ou críticas
+        run: npm audit --audit-level=high
+
+      - name: Análise Estática (ESLint), Arquitetura (ADR-0002) e Segredos (RNF05)
         run: npm run lint
 
-      - name: Executar Testes Automatizados (Unitários e Integração) com Cobertura
+      - name: Testes Automatizados com Cobertura — falha abaixo de 80 % (linhas, ramos e funções)
         run: npm run test:ci
 
       - name: Smoke Test do Incremento Executável (Demo M3/M4)
         run: npm run demo
+
+  # RNF05 / S10: procura segredos (chaves de API, tokens) em todo o histórico do Git
+  segredos:
+    name: Gitleaks (segredos no histórico)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

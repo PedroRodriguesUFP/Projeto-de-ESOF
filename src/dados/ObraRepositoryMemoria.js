@@ -19,8 +19,21 @@ export class ObraRepositoryMemoria {
     return this.obras.filter((o) => this.salas.get(o.salaId)?.estaDisponivel());
   }
 
+  // US-06: o assistente pode falar de todas as obras do acervo, mesmo as de salas fechadas
+  async listarObras() {
+    return this.obras;
+  }
+
   async obterPorId(id) {
     return this.obras.find((o) => o.id === id) ?? null;
+  }
+
+  // US-03: ficha completa = dados da obra + nome da sala + se a sala está aberta
+  async obterFicha(id) {
+    const obra = await this.obterPorId(id);
+    if (!obra) return null;
+    const sala = this.salas.get(obra.salaId);
+    return { ...obra, sala: sala?.nome ?? obra.salaId, disponivel: Boolean(sala?.estaDisponivel()) };
   }
 
   async obterPistaPorCodigo(codigo) {

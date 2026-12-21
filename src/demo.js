@@ -5,6 +5,7 @@ import { ProgressoRepositoryMemoria } from './dados/ProgressoRepositoryMemoria.j
 import { RoteiroService } from './servico/RoteiroService.js';
 import { CacaTesouroService } from './servico/CacaTesouroService.js';
 import { SincronizacaoService } from './servico/SincronizacaoService.js';
+import { AssistenteService } from './servico/AssistenteService.js';
 import { gerarIdAnonimo } from './dominio/Visitante.js';
 
 const catalogo = JSON.parse(readFileSync(new URL('../data/catalogo-exemplo.json', import.meta.url), 'utf-8'));
@@ -41,3 +42,10 @@ for (const codigo of ['QR-001', 'QR-XXX', 'QR-002', 'QR-003']) {
 console.log('Sincronizar sem rede:', await sync.sincronizar());
 redeDisponivel = true;
 console.log('Sincronizar com rede:', await sync.sincronizar());
+
+console.log('\n=== US-06: assistente (modo catálogo, sem IA nem chave) ===');
+const assistente = new AssistenteService({ obraRepository });
+for (const pergunta of ['Quem esculpiu O Desterrado?', 'Qual é a capital de França?']) {
+  const r = await assistente.perguntar({ pergunta, idAnonimo: id });
+  console.log(`P: ${pergunta}\nR: ${r.texto}${r.sugestoes.length ? ' ' + r.sugestoes.join(' | ') : ''}\n`);
+}

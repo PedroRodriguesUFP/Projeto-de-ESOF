@@ -6,7 +6,7 @@ import { ProgressoRepositoryMemoria } from '../src/dados/ProgressoRepositoryMemo
 import { criarObraRepo } from './helpers.js';
 
 // Teste de integração (serviços + repositórios reais em memória + servidor falso)
-// US04 - Offline: ler QR sem rede e sincronizar quando a rede regressa.
+// US-02 / RNF01 - Offline: ler QR sem rede e sincronizar quando a rede regressa.
 function cenario({ redeDisponivel }) {
   const enviados = [];
   const estado = { rede: redeDisponivel };
@@ -22,7 +22,7 @@ function cenario({ redeDisponivel }) {
   return { caca, sync, progressoRepository, enviados, estado };
 }
 
-test('US04: sem rede, ler QR funciona localmente e fica pendente de sincronização', async () => {
+test('US-02 / RNF01: sem rede, ler QR funciona localmente e fica pendente de sincronização', async () => {
   const { caca, sync, progressoRepository, enviados } = cenario({ redeDisponivel: false });
   const inicio = performance.now();
   await caca.lerQR('visitante-1', 'QR-001');
@@ -34,7 +34,7 @@ test('US04: sem rede, ler QR funciona localmente e fica pendente de sincronizaç
   assert.equal((await progressoRepository.listarPorSincronizar()).length, 1);
 });
 
-test('US04: quando a rede regressa, o progresso pendente é enviado e deixa de estar pendente', async () => {
+test('US-02 / RNF01: quando a rede regressa, o progresso pendente é enviado e deixa de estar pendente', async () => {
   const { caca, sync, progressoRepository, enviados, estado } = cenario({ redeDisponivel: false });
   await caca.lerQR('visitante-1', 'QR-001');
   await caca.lerQR('visitante-1', 'QR-002');
@@ -47,7 +47,32 @@ test('US04: quando a rede regressa, o progresso pendente é enviado e deixa de e
   assert.equal((await progressoRepository.listarPorSincronizar()).length, 0);
 });
 
-test('US04: sincronizar sem nada pendente não envia nada', async () => {
+test('US-02 / RNF01: sincronizar sem nada pendente não envia nada', async () => {
   const { sync } = cenario({ redeDisponivel: true });
   assert.deepEqual(await sync.sincronizar(), { enviados: 0, falhados: 0 });
+});
+
+test('US-04 / RNF01: uma pista lida durante o envio não se perde (corrida na sincronização)', async () => {
+  const progressoRepository = new ProgressoRepositoryMemoria();
+  const caca = new CacaTesouroService({ obraRepository: criarObraRepo(), progressoRepository });
+  const recebidos = [];
+  const remoto = {
+    async enviarProgresso(dados) {
+      await new Promise((ok) => setTimeout(ok, 30)); // rede lenta
+      recebidos.push(dados.pistas);
+    },
+  };
+  const sync = new SincronizacaoService({ progressoRepository, remoto });
+
+  await caca.lerQR('visitante-1', 'QR-001');
+  const envio = sync.sincronizar(); // como na app: não espera pelo envio
+  await caca.lerQR('visitante-1', 'QR-002'); // segunda pista lida enquanto o envio decorre
+  sync.sincronizar(); // a app volta a pedir sincronização depois do QR
+  await envio;
+
+  const local = await progressoRepository.obter('visitante-1');
+  assert.deepEqual([...local.pistas], ['QR-001', 'QR-002'], 'a pista nova continua no dispositivo');
+  assert.equal(local.sincronizado, true);
+  assert.deepEqual(recebidos.at(-1), ['QR-001', 'QR-002'], 'o servidor acaba por receber as duas pistas');
+  assert.equal((await progressoRepository.listarPorSincronizar()).length, 0);
 });

@@ -1,6 +1,6 @@
 # ADR-0002: Arquitetura em 3 camadas com serviços sobre interfaces e API REST
 
-- **Estado:** Proposto
+- **Estado:** Aceite e implementado (M6, 2026-12-02)
 - **Data:** 2026-10-14
 
 ## Contexto
@@ -18,3 +18,9 @@ Adotar **3 camadas** — Apresentação, Serviço/Lógica de Negócio, Acesso a 
 - (+) Trocar a cache local ou a API remota não afeta as regras de negócio.
 - (−) Mais ficheiros/interfaces do que o mínimo → aceitável pelo ganho em testabilidade.
 - (−) Exige disciplina em *code review* para impedir que a UI chame repositórios diretamente.
+
+## Implementação (M6)
+
+- Camadas em `src/dominio`, `src/servico`, `src/dados`, `src/infra` e `src/apresentacao`; `npm run lint` falha se o domínio ou os serviços importarem camadas de baixo/apresentação, ou se o SDK da IA for usado fora da infraestrutura.
+- Interfaces injetadas: `ObraRepository`, `ProgressoRepository` (memória no servidor, `localStorage` no telemóvel) e `AssistenteGateway` (`AnthropicGateway`, ADR-0003).
+- API REST versionada: `GET /api/v1/assistente/estado`, `POST /api/v1/assistente`, `POST /api/v1/progresso`, com respostas JSON e códigos 200/204/400/404/413/429/500. Segredos só no `.env`.

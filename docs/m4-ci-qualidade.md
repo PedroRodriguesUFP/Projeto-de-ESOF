@@ -1,5 +1,7 @@
 # M4 — Pipeline de CI, análise estática e logging/diagnóstico básico
 
+> **Registo histórico do marco M4.** O estado atual está no [README](../README.md) e em [`rastreabilidade.md`](rastreabilidade.md).
+
 **Critério da FUC (semana 8):** pipeline de CI, análise estática e logging/diagnóstico básico (OA7, OA9).
 
 ## 1. Entregáveis e estado observado

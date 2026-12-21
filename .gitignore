@@ -20,3 +20,9 @@ Thumbs.db
 # Segredos (nunca commitar)
 .env
 *.log
+
+# Dependências
+node_modules/
+
+# Registos do assistente IA (contêm perguntas de visitantes)
+logs/

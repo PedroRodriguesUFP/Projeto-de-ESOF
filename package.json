@@ -1,21 +1,30 @@
-
 {
   "name": "mnsr-digital",
-  "version": "0.3.0",
-  "description": "App MNSR Digital - núcleo de domínio e serviços (M3)",
+  "version": "1.0.0-rc.1",
+  "description": "MNSR Digital - roteiros por tempo, fichas das obras, caça ao tesouro offline e assistente IA fundamentado no acervo",
   "type": "module",
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": ">=22.8"
   },
   "scripts": {
     "start": "node server.js",
-    "lint": "node scripts/static-analysis.js",
+    "lint": "node scripts/static-analysis.js && eslint .",
     "test": "node --test",
-    "test:ci": "node --test --experimental-test-coverage",
-    "demo": "LOG_LEVEL=INFO node src/demo.js",
+    "test:ci": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80",
+    "demo": "node src/demo.js",
     "check": "npm run lint && npm test",
-    "imagens": "node scripts/descarregar-imagens.js"
+    "imagens": "node scripts/descarregar-imagens.js",
+    "ia:registo": "node scripts/ver-registo-ia.js",
+    "carga": "node scripts/teste-carga.js"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
 }

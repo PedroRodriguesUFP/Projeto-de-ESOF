@@ -28,6 +28,19 @@ export function sanitizarContexto(contexto = {}) {
   return seguro;
 }
 
+/**
+ * US-06 / RNF03: tira emails e números longos (telefone, NIF, cartão) de texto livre,
+ * como as perguntas ao assistente, antes de as guardar no registo.
+ */
+export function limparDadosPessoais(texto) {
+  return String(texto ?? '')
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email removido]')
+    .replace(/\+?\d[\d\s-]{7,}\d/g, '[número removido]');
+}
+
+// tamanho máximo do buffer em memória (o resto vai para o sink, ex.: consola)
+export const MAX_REGISTOS = 500;
+
 export class Logger {
   constructor({ componente = 'AppMNSR', nivelMinimo = NivelLog.INFO, sink = null } = {}) {
     this.componente = componente;
@@ -48,6 +61,8 @@ export class Logger {
     };
 
     this.registos.push(entrada);
+    // só guarda as últimas entradas, para o servidor não ir acumulando memória sem fim
+    if (this.registos.length > MAX_REGISTOS) this.registos.shift();
     if (this.sink) {
       this.sink(JSON.stringify(entrada));
     }

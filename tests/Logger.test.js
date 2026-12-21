@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Logger, NivelLog } from '../src/infra/Logger.js';
+import { Logger, NivelLog, MAX_REGISTOS } from '../src/infra/Logger.js';
 import { CacaTesouroService } from '../src/servico/CacaTesouroService.js';
 import { ProgressoRepositoryMemoria } from '../src/dados/ProgressoRepositoryMemoria.js';
 import { criarObraRepo } from './helpers.js';
@@ -61,4 +61,10 @@ test('M5 (Profiling): Logger.medirTempo deve executar a função e registar a du
   assert.equal(logger.registos.length, 1);
   assert.equal(logger.registos[0].evento, 'CALCULO_ROTEIRO_TESTE');
   assert.ok(typeof logger.registos[0].contexto.duracaoMs === 'number');
+});
+test('Logger: o buffer em memória tem limite (o servidor não acumula memória sem fim)', () => {
+  const logger = new Logger({ nivelMinimo: NivelLog.DEBUG });
+  for (let i = 0; i < MAX_REGISTOS + 50; i++) logger.info('EVENTO', { i });
+  assert.equal(logger.registos.length, MAX_REGISTOS);
+  assert.equal(logger.registos.at(-1).contexto.i, MAX_REGISTOS + 49, 'guarda as mais recentes');
 });
