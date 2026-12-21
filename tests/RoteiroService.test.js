@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RoteiroService, MIN_OBRAS, MAX_OBRAS } from '../src/servico/RoteiroService.js';
-import { TempoInsuficienteError, ObrasInsuficientesError } from '../src/dominio/erros.js';
+import { TempoInsuficienteError, ObrasInsuficientesError, DadosInvalidosError } from '../src/dominio/erros.js';
 import { criarObraRepo } from './helpers.js';
 
 // US-01 - Roteiro por tempo
@@ -60,4 +60,25 @@ test('US-01: se as salas abertas tiverem menos de 5 obras, lança ObrasInsuficie
     return c;
   });
   await assert.rejects(() => new RoteiroService(repo).gerarRoteiro(30), ObrasInsuficientesError);
+});
+
+// Padrão Strategy (ADR-0004): o tipo de roteiro muda a prioridade das obras, não as regras da US-01
+test('US-01 / Strategy: o roteiro "Destaques" inclui as obras em destaque e cumpre as mesmas regras', async () => {
+  const service = new RoteiroService(criarObraRepo());
+  const roteiro = await service.gerarRoteiro(60, 'destaques');
+  const ids = roteiro.paragens.map((p) => p.obra.id);
+  // O10 também é destaque, mas está numa sala fechada (nunca entra)
+  for (const destaque of ['O01', 'O02', 'O09']) assert.ok(ids.includes(destaque), `${destaque} devia estar no roteiro`);
+  assert.ok(!ids.includes('O10'));
+  assert.ok(ids.length >= 5 && ids.length <= 7);
+  assert.ok(roteiro.duracaoTotal() <= 60);
+});
+
+test('US-01 / Strategy: uma estratégia nova entra sem alterar o RoteiroService (aberto/fechado)', async () => {
+  const alfabetica = { id: 'alfabetica', nome: 'Por título', ordenar: (obras) => [...obras].sort((a, b) => a.titulo.localeCompare(b.titulo)) };
+  const service = new RoteiroService(criarObraRepo(), undefined, [alfabetica]);
+  assert.deepEqual(service.tiposDeRoteiro(), [{ id: 'alfabetica', nome: 'Por título' }]);
+  const roteiro = await service.gerarRoteiro(90, 'alfabetica');
+  assert.ok(roteiro.paragens.length >= 5);
+  await assert.rejects(() => service.gerarRoteiro(90, 'mais-obras'), DadosInvalidosError);
 });

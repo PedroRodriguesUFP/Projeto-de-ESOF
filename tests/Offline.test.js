@@ -6,6 +6,7 @@ import { SincronizacaoService } from '../src/servico/SincronizacaoService.js';
 import { RoteiroRepositoryLocal } from '../src/dados/RoteiroRepositoryLocal.js';
 import { ProgressoRepositoryLocal } from '../src/dados/ProgressoRepositoryLocal.js';
 import { ArmazenamentoMemoria } from '../src/dados/ArmazenamentoMemoria.js';
+import { ProgressoCaca } from '../src/dominio/ProgressoCaca.js';
 import { criarObraRepo } from './helpers.js';
 
 // US-02 / RNF01: o armazenamento do dispositivo (localStorage) é simulado por ArmazenamentoMemoria.
@@ -82,4 +83,13 @@ test('US-04: reiniciar o desafio apaga o progresso guardado', async () => {
   await caca.lerQR('bbbbbbbb-2222', 'QR-001');
   await repo.apagar('bbbbbbbb-2222');
   assert.equal(await repo.obter('bbbbbbbb-2222'), null);
+});
+
+test('RNF01: uma entrada estragada no localStorage não impede a sincronização das outras', async () => {
+  const armazenamento = new ArmazenamentoMemoria();
+  armazenamento.setItem('mnsr.progresso.estragado', '{isto não é json');
+  const repo = new ProgressoRepositoryLocal(armazenamento);
+  await repo.guardar(new ProgressoCaca({ idAnonimo: 'visitante-ok', totalPistas: 3, pistas: ['QR-001'], sincronizado: false }));
+  const pendentes = await repo.listarPorSincronizar();
+  assert.deepEqual(pendentes.map((p) => p.idAnonimo), ['visitante-ok']);
 });

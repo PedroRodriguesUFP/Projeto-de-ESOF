@@ -1,5 +1,7 @@
 # M3 — Incremento executável, testes automatizados e histórico Git
 
+> **Registo histórico do marco M3.** O estado atual está no [README](../README.md) e em [`rastreabilidade.md`](rastreabilidade.md).
+
 **Critério da FUC (semana 6):** incremento executável + testes automatizados mínimos + histórico Git inteligível.
 
 > **Nota de atualização (21/10/2026):** este documento mantém o registo histórico da entrega M3 (17 testes). O M4 acrescentou análise estática, CI, logging e mais 3 testes, elevando o total para **20 testes**. Ver [`m4-ci-qualidade.md`](m4-ci-qualidade.md). Os IDs das user stories abaixo seguem as [issues originais do backlog](https://github.com/PedroRodriguesUFP/Projeto-de-ESOF/issues), não a numeração provisória usada em versões antigas da documentação.

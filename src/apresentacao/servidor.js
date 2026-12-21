@@ -2,7 +2,7 @@
 // Só usa módulos nativos do Node.js.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { resolve, extname, sep } from 'node:path';
+import { resolve, relative, extname, sep } from 'node:path';
 import { PerguntaInvalidaError, DadosInvalidosError } from '../dominio/erros.js';
 import { loggerPadrao } from '../infra/Logger.js';
 
@@ -73,7 +73,8 @@ function criarLimitador(maximo) {
  *   progresso: { receber(dados) } (ProgressoServidorService) — sincronização da caça ao tesouro
  */
 export function criarServidor({ raiz, assistente, progresso = null, logger = loggerPadrao, limitePorMinuto = 10 }) {
-  const raizComSep = raiz.endsWith(sep) ? raiz : raiz + sep;
+  // pastas públicas já resolvidas no disco (ex.: C:\projeto\public\)
+  const pastasNoDisco = PASTAS_PUBLICAS.map((p) => resolve(raiz, `.${p}`) + sep);
   const podePerguntar = criarLimitador(limitePorMinuto);
 
   async function tratarApi(req, res, pathname) {
@@ -85,6 +86,7 @@ export function criarServidor({ raiz, assistente, progresso = null, logger = log
         throw new ErroHttp(429, 'Demasiadas perguntas seguidas. Espera um minuto.');
       }
       const corpo = await lerCorpoJSON(req);
+      if (!corpo || typeof corpo !== 'object') throw new ErroHttp(400, 'O corpo do pedido tem de ser um objeto JSON.');
       const resposta = await assistente.perguntar({ pergunta: corpo.pergunta, idAnonimo: corpo.idAnonimo });
       return enviarJSON(res, 200, resposta.toJSON ? resposta.toJSON() : resposta);
     }
@@ -96,14 +98,23 @@ export function criarServidor({ raiz, assistente, progresso = null, logger = log
     throw new ErroHttp(404, 'Recurso da API não encontrado.');
   }
 
+  /** Caminho no disco de um ficheiro público, ou null se o pedido tentar sair das pastas públicas. */
+  function caminhoPublico(pedido) {
+    // segurança: no Windows "\\" também separa pastas (%5C), por isso é recusado logo
+    if (pedido.includes('\\') || pedido.includes('\0')) return null;
+    if (!PASTAS_PUBLICAS.some((p) => pedido.startsWith(p))) return null;
+    // a verificação final é feita sobre o caminho real no disco, depois de resolver ".."
+    const caminho = resolve(raiz, `.${pedido}`);
+    if (!pastasNoDisco.some((pasta) => caminho.startsWith(pasta))) return null;
+    const escondido = relative(raiz, caminho).split(sep).some((parte) => parte.startsWith('.'));
+    return escondido ? null : caminho;
+  }
+
   async function servirFicheiro(req, res, pathname) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new ErroHttp(405, 'Método não permitido.');
     const pedido = pathname === '/' ? '/public/index.html' : pathname;
-    const escondido = pedido.split('/').some((parte) => parte.startsWith('.'));
-    if (escondido || !PASTAS_PUBLICAS.some((p) => pedido.startsWith(p))) throw new ErroHttp(404, 'Não encontrado');
-
-    const caminho = resolve(raiz, `.${pedido}`);
-    if (!caminho.startsWith(raizComSep)) throw new ErroHttp(403, 'Proibido');
+    const caminho = caminhoPublico(pedido);
+    if (!caminho) throw new ErroHttp(404, 'Não encontrado');
     const info = await stat(caminho).catch(() => null);
     if (!info?.isFile()) throw new ErroHttp(404, 'Não encontrado');
 

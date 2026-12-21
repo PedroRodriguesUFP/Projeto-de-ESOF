@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,10 +25,11 @@ before(async () => {
   pastaTemp = await mkdtemp(join(tmpdir(), 'mnsr-'));
   registo = new RegistoPerguntasFicheiro(join(pastaTemp, 'assistente-ia.log'));
   const logger = new Logger({ nivelMinimo: NivelLog.SILENT });
-  const assistente = new AssistenteService({ obraRepository: criarObraRepo(), registo, logger });
+  const obraRepository = criarObraRepo();
+  const assistente = new AssistenteService({ obraRepository, registo, logger });
   progressoRepository = new ProgressoRepositoryMemoria();
-  const progresso = new ProgressoServidorService({ progressoRepository, logger });
-  servidor = criarServidor({ raiz, assistente, progresso, logger, limitePorMinuto: 3 });
+  const progresso = new ProgressoServidorService({ progressoRepository, obraRepository, logger });
+  servidor = criarServidor({ raiz, assistente, progresso, logger, limitePorMinuto: 4 });
   await new Promise((ok) => servidor.listen(0, ok)); // porta livre escolhida pelo sistema
   base = `http://127.0.0.1:${servidor.address().port}`;
 });
@@ -70,10 +72,14 @@ test('API: pergunta vazia → 400 e JSON inválido → 400, com mensagem de erro
 
   const invalido = await perguntar('isto não é json');
   assert.equal(invalido.status, 400);
+
+  // JSON válido mas sem objeto (null) também é erro do cliente, não 500
+  const nulo = await perguntar('null');
+  assert.equal(nulo.status, 400);
 });
 
 test('API: limite de perguntas por minuto → 429', async () => {
-  // os testes anteriores já fizeram 3 perguntas (limite = 3)
+  // os testes anteriores já fizeram 4 perguntas (limite = 4)
   const res = await perguntar({ pergunta: 'Quem fez Cecília?' });
   assert.equal(res.status, 429);
 });
@@ -107,4 +113,30 @@ test('Segurança: a interface é servida, mas .env, package.json e .git não', a
     const res = await fetch(`${base}${caminho}`);
     assert.equal(res.status, 404, `${caminho} não pode ser público`);
   }
+});
+
+// pedido HTTP "cru": o fetch normaliza o endereço e esconderia estes ataques
+const pedirCru = (caminho) =>
+  new Promise((ok, falha) => {
+    get(`${base}${caminho}`, (res) => {
+      res.resume();
+      ok(res.statusCode);
+    }).on('error', falha);
+  });
+
+test('Segurança: path traversal com %2e%2e, %5c (barra do Windows) e %00 é recusado', async () => {
+  const ataques = [
+    '/public/../.env.example',
+    '/public/%2e%2e/package.json',
+    '/public/x%5c..%5c..%5cpackage.json',
+    '/public/x%5c..%5c..%5c.env.example',
+    '/public/x%5c..%5c..%5c.git%5cconfig',
+    '/src/x%5c..%5c..%5cserver.js',
+    '/public/index.html%00.js',
+    '/public/.hidden',
+  ];
+  for (const caminho of ataques) {
+    assert.equal(await pedirCru(caminho), 404, `${caminho} não pode ser servido`);
+  }
+  assert.equal(await pedirCru('/public/index.html'), 200);
 });

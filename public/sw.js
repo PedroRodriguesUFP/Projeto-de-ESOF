@@ -2,7 +2,7 @@
 // Estratégia "cache primeiro, atualiza em segundo plano": resposta local rápida (< 1 s) e
 // conteúdo renovado na visita seguinte quando há rede. A API (/api/) vai sempre à rede.
 
-const VERSAO = 'mnsr-v1'; // mudar quando a lista de ficheiros mudar, para limpar a cache antiga
+const VERSAO = 'mnsr-v2'; // mudar quando a lista de ficheiros mudar, para limpar a cache antiga
 
 // tudo o que a app precisa para funcionar sem rede (o teste tests/PWA.test.js confirma esta lista)
 const ESSENCIAIS = [
@@ -38,6 +38,7 @@ const ESSENCIAIS = [
   '/src/infra/Logger.js',
   '/src/servico/CacaTesouroService.js',
   '/src/servico/RoteiroService.js',
+  '/src/servico/estrategias/EstrategiasRoteiro.js',
   '/src/servico/SincronizacaoService.js',
 ];
 

@@ -4,6 +4,7 @@ import { ProgressoServidorService } from '../src/servico/ProgressoServidorServic
 import { ProgressoRepositoryMemoria } from '../src/dados/ProgressoRepositoryMemoria.js';
 import { DadosInvalidosError } from '../src/dominio/erros.js';
 import { Logger, NivelLog } from '../src/infra/Logger.js';
+import { criarObraRepo } from './helpers.js';
 
 const logger = new Logger({ nivelMinimo: NivelLog.SILENT });
 const criar = () => new ProgressoServidorService({ progressoRepository: new ProgressoRepositoryMemoria(), logger });
@@ -30,4 +31,16 @@ test('RNF03 (servidor): recusa dados fora do formato esperado', async () => {
   await assert.rejects(() => servico.receber({ idAnonimo: ID, pistas: 'QR-001', totalPistas: 3 }), DadosInvalidosError);
   await assert.rejects(() => servico.receber({ idAnonimo: ID, pistas: [], totalPistas: -1 }), DadosInvalidosError);
   await assert.rejects(() => servico.receber(null), DadosInvalidosError);
+});
+
+test('US-04 (servidor): com o catálogo, recusa pistas inventadas e usa o total do servidor', async () => {
+  const servico = new ProgressoServidorService({
+    progressoRepository: new ProgressoRepositoryMemoria(),
+    obraRepository: criarObraRepo(),
+    logger,
+  });
+  await assert.rejects(() => servico.receber({ idAnonimo: ID, pistas: ['QR-999'], totalPistas: 3 }), DadosInvalidosError);
+  // o telemóvel diz que há 50 pistas, mas o catálogo só tem 3
+  const p = await servico.receber({ idAnonimo: ID, pistas: ['QR-001'], totalPistas: 50 });
+  assert.equal(p.totalPistas, 3);
 });

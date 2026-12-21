@@ -80,7 +80,7 @@ $('#generate').addEventListener('click', async () => {
   if (!roteiros) { result.innerHTML = '<div class="feedback error">O catálogo ainda não foi carregado. É necessária ligação à rede para abrir a aplicação pela primeira vez.</div>'; return; }
   result.innerHTML = '<p class="muted">A gerar roteiro…</p>';
   try {
-    const roteiro = await roteiros.gerarRoteiro(minutos);
+    const roteiro = await roteiros.gerarRoteiro(minutos, $('#tipoRoteiro').value);
     await roteiroLocal.guardar(roteiro);
     mostrarRoteiro(roteiro, 'O teu roteiro', 'Roteiro guardado no dispositivo: podes consultá-lo sem rede (ex.: piso -1).');
   } catch (err) { result.innerHTML = `<div class="feedback error">${escapeHTML(err.message)}</div>`; }
@@ -88,7 +88,7 @@ $('#generate').addEventListener('click', async () => {
 
 // US-03: ficha completa da obra (foto, autor, ano, técnica, sala, texto e áudio)
 function renderWorks(obras, salas) {
-  let q = $('#searchWorks').value.trim().toLocaleLowerCase('pt-PT');
+  const q = $('#searchWorks').value.trim().toLocaleLowerCase('pt-PT');
   const filtered = obras.filter(o => (`${o.titulo} ${o.autor}`).toLocaleLowerCase('pt-PT').includes(q));
   $('#worksCount').textContent = `${filtered.length} obras`;
   $('#worksGrid').innerHTML = filtered.map(o => `<article class="work"><div class="work-art">${imgObra(o,'work-img')}</div><div class="work-body"><small>${escapeHTML(salas.find(s => s.id === o.salaId)?.nome ?? o.salaId)}</small><h3>${escapeHTML(o.titulo)}</h3><p>${escapeHTML(o.autor)}${o.ano ? ` · ${escapeHTML(o.ano)}` : ''} · ${escapeHTML(o.minutosVisita)} min</p>${o.tecnica ? `<p class="work-tech">${escapeHTML(o.tecnica)}</p>` : ''}<p>${escapeHTML(o.descricao)}</p><button class="outline" data-ficha="${escapeHTML(o.id)}">Ver ficha completa →</button></div></article>`).join('') || '<p>Nenhuma obra encontrada.</p>';

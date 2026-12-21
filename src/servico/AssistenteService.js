@@ -151,6 +151,11 @@ export class AssistenteService {
     // OA11: não confiar cegamente na IA — só aceitamos IDs de obras que existem no catálogo
     const ids = Array.isArray(r.obrasCitadas) ? r.obrasCitadas : [];
     const citadas = obras.filter((o) => ids.includes(o.id));
+    // RNF04: uma resposta que não se apoia em nenhuma ficha do acervo não é mostrada
+    if (citadas.length === 0) {
+      this.logger.warn('IA_SEM_FONTES_NO_ACERVO', { obrasCitadas: ids.slice(0, 5) });
+      return this._responderComCatalogo(pergunta, obras);
+    }
     return new RespostaAssistente({ texto, modo: ModoResposta.IA, obrasCitadas: citadas, modelo: r.modelo });
   }
 

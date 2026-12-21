@@ -38,6 +38,9 @@ export function limparDadosPessoais(texto) {
     .replace(/\+?\d[\d\s-]{7,}\d/g, '[número removido]');
 }
 
+// tamanho máximo do buffer em memória (o resto vai para o sink, ex.: consola)
+export const MAX_REGISTOS = 500;
+
 export class Logger {
   constructor({ componente = 'AppMNSR', nivelMinimo = NivelLog.INFO, sink = null } = {}) {
     this.componente = componente;
@@ -58,6 +61,8 @@ export class Logger {
     };
 
     this.registos.push(entrada);
+    // só guarda as últimas entradas, para o servidor não ir acumulando memória sem fim
+    if (this.registos.length > MAX_REGISTOS) this.registos.shift();
     if (this.sink) {
       this.sink(JSON.stringify(entrada));
     }

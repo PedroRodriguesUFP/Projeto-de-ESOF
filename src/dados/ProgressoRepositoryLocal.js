@@ -28,8 +28,13 @@ export class ProgressoRepositoryLocal {
     for (let i = 0; i < this.armazenamento.length; i++) {
       const chave = this.armazenamento.key(i);
       if (!chave?.startsWith(PREFIXO)) continue;
-      const dados = JSON.parse(this.armazenamento.getItem(chave));
-      if (!dados.sincronizado) pendentes.push(ProgressoCaca.fromJSON(dados));
+      let dados;
+      try {
+        dados = JSON.parse(this.armazenamento.getItem(chave));
+      } catch {
+        continue; // entrada estragada no localStorage: ignora-a em vez de parar a sincronização
+      }
+      if (dados && !dados.sincronizado) pendentes.push(ProgressoCaca.fromJSON(dados));
     }
     return pendentes;
   }

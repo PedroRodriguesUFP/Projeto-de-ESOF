@@ -21,14 +21,25 @@ function validar(dados) {
 }
 
 export class ProgressoServidorService {
-  /** @param {{ progressoRepository, logger? }} deps repositório do lado do servidor (injetado) */
-  constructor({ progressoRepository, logger = loggerPadrao }) {
+  /**
+   * @param {{ progressoRepository, obraRepository?, logger? }} deps repositórios injetados
+   *   obraRepository: se existir, as pistas são confirmadas no catálogo (não aceita códigos inventados)
+   */
+  constructor({ progressoRepository, obraRepository = null, logger = loggerPadrao }) {
     this.progressos = progressoRepository;
+    this.obras = obraRepository;
     this.logger = logger;
   }
 
   async receber(dados) {
     validar(dados);
+    if (this.obras) {
+      for (const codigo of dados.pistas) {
+        if (!(await this.obras.obterPistaPorCodigo(codigo))) throw new DadosInvalidosError(`pista desconhecida: ${codigo}`);
+      }
+      // o total vem do catálogo do servidor, não do telemóvel
+      dados = { ...dados, totalPistas: await this.obras.totalPistas() };
+    }
     // ADR-0001 (conflitos): junta as pistas já conhecidas com as novas — nunca se perde progresso
     const existente = await this.progressos.obter(dados.idAnonimo);
     const pistas = new Set([...(existente?.pistas ?? []), ...dados.pistas]);

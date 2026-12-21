@@ -40,7 +40,7 @@ if (process.env.ANTHROPIC_API_KEY) {
 const registo = new RegistoPerguntasFicheiro(process.env.IA_REGISTO || join(raiz, 'logs', 'assistente-ia.log'));
 const assistente = new AssistenteService({ obraRepository, gateway, registo, logger });
 // progresso sincronizado pelos telemóveis (em memória: perde-se ao reiniciar o servidor)
-const progresso = new ProgressoServidorService({ progressoRepository: new ProgressoRepositoryMemoria(), logger });
+const progresso = new ProgressoServidorService({ progressoRepository: new ProgressoRepositoryMemoria(), obraRepository, logger });
 const port = Number(process.env.PORT || 3000);
 const limitePorMinuto = Number(process.env.IA_LIMITE_POR_MINUTO || 10);
 

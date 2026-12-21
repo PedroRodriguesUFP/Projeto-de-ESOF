@@ -40,7 +40,7 @@ O servidor limita a 10 perguntas por minuto por IP e corta cada chamada aos 30 s
 
 ## 2. Registo das perguntas (pedido do docente)
 
-Cada pergunta fica numa linha JSON em `logs/assistente-ia.log` (pasta fora do Git):
+Cada pergunta fica numa linha JSON em `logs/assistente-ia.log` (pasta fora do Git). A linha abaixo é um **exemplo ilustrativo (formato), não uma execução real**: o modo IA ainda não foi testado com uma chave real (ver DT-07 em [`DIVIDA_TECNICA.md`](DIVIDA_TECNICA.md)).
 
 ```json
 {"data":"2026-12-02T14:22:56.690Z","visitante":"anon-d3209910","pergunta":"Quem esculpiu O Desterrado?","modo":"IA","modelo":"claude-opus-5-5","dentroDoDominio":true,"obrasCitadas":["O01"],"resposta":"«O Desterrado» é de António Soares dos Reis…","duracaoMs":1840.5,"erroIA":null}

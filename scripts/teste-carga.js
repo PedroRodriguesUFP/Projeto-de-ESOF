@@ -86,8 +86,9 @@ export async function executarCarga({ base, utilizadores = 300, rondas = 3, cheg
 export function criarServidorDeCarga() {
   const logger = new Logger({ nivelMinimo: NivelLog.SILENT });
   const catalogo = JSON.parse(readFileSync(join(raiz, 'data', 'catalogo-exemplo.json'), 'utf-8'));
-  const assistente = new AssistenteService({ obraRepository: new ObraRepositoryMemoria(catalogo), logger });
-  const progresso = new ProgressoServidorService({ progressoRepository: new ProgressoRepositoryMemoria(), logger });
+  const obraRepository = new ObraRepositoryMemoria(catalogo);
+  const assistente = new AssistenteService({ obraRepository, logger });
+  const progresso = new ProgressoServidorService({ progressoRepository: new ProgressoRepositoryMemoria(), obraRepository, logger });
   return criarServidor({ raiz, assistente, progresso, logger, limitePorMinuto: Infinity });
 }
 
